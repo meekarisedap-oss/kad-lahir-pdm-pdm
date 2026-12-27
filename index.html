@@ -303,6 +303,180 @@
         </div>
       </section>
 
+      <!-- ==================== 2. TAB KALENDAR ==================== -->
+      <section id="tab-kalendar" class="hidden space-y-5">
+        <div class="bg-white p-5 rounded-2xl kad-bayang border border-slate-200/80 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-bold text-lg text-slate-900">Kalendar Hari Lahir Setahun</h2>
+              <p class="text-xs text-slate-500">Klik mana-mana tarikh atau bulan untuk buka senarai & Jana Kad</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="tukarTahunKalendarSetahun(-1)"
+                class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50">
+                ← Tahun Lalu
+              </button>
+              <span id="tajukTahunKalendarSetahun" class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-sm font-extrabold">2026</span>
+              <button type="button" onclick="tukarTahunKalendarSetahun(1)"
+                class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-50">
+                Tahun Depan →
+              </button>
+            </div>
+          </div>
+          <div id="gridKalendarSetahun" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. TAB JANA KAD ==================== -->
+      <section id="tab-jana" class="hidden space-y-5">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="xl:col-span-6 bg-white p-5 rounded-2xl kad-bayang border border-slate-200/80 space-y-4">
+            <div>
+              <h2 class="font-bold text-lg text-slate-900">Jana Kad Ucapan Hari Lahir</h2>
+              <p class="text-xs text-slate-500">Pilih penerima, sesuaikan tema & ucapan, kemudian muat turun PNG atau hantar WhatsApp</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="sm:col-span-2">
+                <label class="block font-bold text-slate-700 mb-1">Pilih Penerima Dari Senarai</label>
+                <select id="kadPilihPenerima" onchange="isiDariRekodKad()"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="">-- Pilih pengundi dari senarai --</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Tema Kad</label>
+                <select id="kadTemaPilihan" onchange="lukisKadUcapan()"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="0">Merah Delima & Emas</option>
+                  <option value="1">Biru Diraja & Sian</option>
+                  <option value="2">Hijau Zamrud & Emas</option>
+                  <option value="3">Ungu Diraja & Merah Jambu</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">No. Telefon (WhatsApp)</label>
+                <input id="kadNoTel" type="text" placeholder="cth: 60123456789"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block font-bold text-slate-700 mb-1">Nama Penerima</label>
+                <input id="kadNamaPenerima" type="text" oninput="lukisKadUcapan()" placeholder="NAMA PENERIMA"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold uppercase" />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">No. Ahli</label>
+                <input id="kadNoAhli" type="text" oninput="kemasKategoriDariInputKad()" placeholder="-"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Kategori Ahli</label>
+                <input id="kadKategoriAhli" type="text" readonly
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 font-semibold" />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Cawangan</label>
+                <input id="kadCawangan" type="text" oninput="lukisKadUcapan()"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Bahagian</label>
+                <input id="kadBahagian" type="text" oninput="lukisKadUcapan()"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block font-bold text-slate-700 mb-1">PDM</label>
+                <input id="kadPdm" type="text" oninput="this.dataset.diubahManual='1'; lukisKadUcapan();"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 uppercase" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block font-bold text-slate-700 mb-1">Pilihan Ucapan Pantas</label>
+                <select id="kadUcapanPilihan" onchange="pilihUcapanDariDropdown(this)"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50">
+                  <option value="">-- Pilih templat ucapan --</option>
+                  <option value="Semoga dipanjangkan umur, dimurahkan rezeki, dikurniakan kesihatan yang baik serta sentiasa dalam rahmat Allah SWT.">Doa Kesihatan & Rezeki</option>
+                  <option value="Selamat menyambut hari lahir! Terima kasih atas sokongan dan kebersamaan dalam memperjuangkan agenda rakyat.">Ucapan Penghargaan Ahli</option>
+                  <option value="Barakallah fi umrik. Semoga terus sukses, bahagia bersama keluarga dan dipermudahkan segala urusan.">Barakallah Fi Umrik</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block font-bold text-slate-700 mb-1">Teks Ucapan Pada Kad</label>
+                <textarea id="kadUcapan" rows="3" oninput="lukisKadUcapan()"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300">Semoga dipanjangkan umur, dimurahkan rezeki, dikurniakan kesihatan yang baik serta sentiasa dalam rahmat Allah SWT.</textarea>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Nama Pengirim</label>
+                <input id="kadNamaPengirim" type="text" oninput="lukisKadUcapan()" placeholder="Ikhlas Daripada Kami"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Organisasi / Jawatan</label>
+                <input id="kadOrganisasiPengirim" type="text" oninput="lukisKadUcapan()" placeholder="PDM"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Logo Utama (Atas Kad)</label>
+                <input type="file" accept="image/*" onchange="muatNaikImejKad(event, 'logoUtama')"
+                  class="w-full text-[11px] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Logo Pengirim (Bawah)</label>
+                <input type="file" accept="image/*" onchange="muatNaikImejKad(event, 'logoPengirim')"
+                  class="w-full text-[11px] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-bold" />
+              </div>
+
+              <div class="sm:col-span-2 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label class="font-bold text-slate-700">Tandatangan (Lukis atau Muat Naik)</label>
+                  <button type="button" onclick="padamTandatangan()"
+                    class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold">
+                    Padam Ttd
+                  </button>
+                </div>
+                <canvas id="kanvasTandatangan" class="w-full h-24 rounded-xl border border-slate-300 bg-slate-50 touch-none"></canvas>
+                <input id="inputFailTandatangan" type="file" accept="image/*" onchange="muatNaikImejKad(event, 'tandatanganImej')"
+                  class="w-full text-[11px] file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:text-slate-700 file:font-bold" />
+              </div>
+
+              <div class="sm:col-span-2">
+                <label class="block font-bold text-slate-700 mb-1">Teks Tambahan WhatsApp (Pilihan)</label>
+                <input id="kadTeksWhatsapp" type="text" placeholder="Kosongkan untuk guna teks ucapan kad"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5 pt-2">
+              <button type="button" onclick="muatTurunKadPng()"
+                class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow">
+                Muat Turun Kad (PNG)
+              </button>
+              <button type="button" onclick="hantarKeWhatsapp()"
+                class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">
+                Hantar Ke WhatsApp
+              </button>
+            </div>
+          </div>
+
+          <div class="xl:col-span-6 bg-white p-5 rounded-2xl kad-bayang border border-slate-200/80 flex flex-col items-center justify-center">
+            <canvas id="kanvasKad" width="600" height="840" class="w-full max-w-[460px] h-auto rounded-2xl shadow-lg border border-slate-200"></canvas>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== 4. TAB TETAPAN ==================== -->
       <section id="tab-tetapan" class="hidden space-y-5">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -495,7 +669,7 @@
 
     const keadaan = {
       rekod: [],
-      pdmAktif: "TAMAN KENCHANA",
+      pdmAktif: "",
       senaraiPdm: [],
       urlCsvGitHub: URL_CSV_GITHUB_LALAI,
       bulanKalendar: new Date().getMonth(),
@@ -775,7 +949,7 @@
             if (data.kataLaluanAkses.PETUGAS) AKAUN_SISTEM.PETUGAS.pass = String(data.kataLaluanAkses.PETUGAS);
           }
           if (Array.isArray(data.rekod)) keadaan.rekod = data.rekod;
-          if (data.pdmAktif) keadaan.pdmAktif = String(data.pdmAktif).toUpperCase();
+          if (typeof data.pdmAktif === "string") keadaan.pdmAktif = data.pdmAktif.toUpperCase();
           if (Array.isArray(data.senaraiPdm)) {
             keadaan.senaraiPdm = Array.from(new Set(data.senaraiPdm.map((p) => String(p).toUpperCase()).filter(Boolean)));
           }
@@ -2716,6 +2890,12 @@
 
     window.addEventListener("DOMContentLoaded", async () => {
       muatStoran();
+      keadaan.pdmAktif = "";
+      const inpPdm = document.getElementById("inputPdmTetapan");
+      if (inpPdm) {
+        inpPdm.value = "";
+        inpPdm.dataset.telahDikosongkan = "1";
+      }
       selaraskanLabelPdm();
       kemasKiniSemuaPaparan();
       isiSemulaInputKataLaluanTetapan();
@@ -2729,4 +2909,4 @@
     });
   </script>
 </body>
-</html>
+</html></selection-tag>
