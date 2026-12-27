@@ -2912,7 +2912,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // Tetapan konfigurasi Firebase:
     // Gantikan nilai di bawah dengan firebaseConfig dari Firebase Console anda
@@ -2939,18 +2939,38 @@
       }
     }
 
-    const statusEl = document.getElementById("teksStatusAwan");
-    const uidEl = document.getElementById("infoUidAwan");
     const DOC_PATH = ["artifacts", appId, "public", "data", "portal_pengundi", "keadaan_utama"];
 
     function setStatusFirebase(teks, kelasWarna = "text-emerald-400", uidTeks = "") {
-      if (statusEl) {
-        statusEl.textContent = teks;
-        statusEl.className = `font-bold ${kelasWarna}`;
+      const senaraiStatus = document.querySelectorAll("#teksStatusAwan");
+      senaraiStatus.forEach((el) => {
+        el.textContent = teks;
+        el.className = `font-bold ${kelasWarna}`;
+      });
+      if (uidTeks) {
+        const senaraiUid = document.querySelectorAll("#infoUidAwan");
+        senaraiUid.forEach((el) => {
+          el.textContent = uidTeks;
+        });
       }
-      if (uidEl && uidTeks) {
-        uidEl.textContent = uidTeks;
+    }
+
+    function terapkanDataAwan(data) {
+      if (!data || typeof data !== "object") return;
+      if (Array.isArray(data.rekod) && data.rekod.length > 0) {
+        keadaan.rekod = data.rekod;
       }
+      if (typeof data.pdmAktif === "string") {
+        keadaan.pdmAktif = data.pdmAktif.toUpperCase();
+      }
+      if (Array.isArray(data.senaraiPdm)) {
+        keadaan.senaraiPdm = data.senaraiPdm.map((p) => String(p).toUpperCase());
+      }
+      if (typeof data.urlCsvGitHub === "string" && data.urlCsvGitHub.trim()) {
+        keadaan.urlCsvGitHub = data.urlCsvGitHub.trim();
+      }
+      simpanStoran();
+      kemasKiniSemuaPaparan();
     }
 
     async function mulaFirebase() {
@@ -3015,20 +3035,20 @@
           }
         };
 
+        // Baca awal menggunakan getDoc supaya telefon terus dapat data walaupun snapshot lambat
+        try {
+          const awalSnap = await getDoc(docRef);
+          if (awalSnap.exists()) {
+            terapkanDataAwan(awalSnap.data());
+          }
+        } catch (getErr) {
+          console.warn("Ralat getDoc awal:", getErr);
+        }
+
         onSnapshot(docRef, (snap) => {
-          if (!snap.exists()) return;
-          const data = snap.data();
-          if (Array.isArray(data.rekod) && data.rekod.length > 0) {
-            keadaan.rekod = data.rekod;
+          if (snap.exists()) {
+            terapkanDataAwan(snap.data());
           }
-          if (typeof data.pdmAktif === "string") {
-            keadaan.pdmAktif = data.pdmAktif.toUpperCase();
-          }
-          if (Array.isArray(data.senaraiPdm)) {
-            keadaan.senaraiPdm = data.senaraiPdm.map((p) => String(p).toUpperCase());
-          }
-          simpanStoran();
-          kemasKiniSemuaPaparan();
           if (authBerjaya) {
             const uid = auth.currentUser?.uid || "awan";
             setStatusFirebase("Awan Aktif", "text-emerald-400", `UID: ${uid.slice(0, 8)}...`);
