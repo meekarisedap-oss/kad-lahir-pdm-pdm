@@ -2953,14 +2953,20 @@
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
+        let uid = "awan";
+        try {
+          if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
+          uid = auth.currentUser?.uid || "awan";
+          setStatusFirebase("Awan Aktif", "text-emerald-400", `UID: ${uid.slice(0, 8)}...`);
+        } catch (authErr) {
+          const authKod = String(authErr?.code || authErr?.message || "auth-gagal");
+          console.warn("Ralat Auth Firebase (cuba teruskan Firestore):", authErr);
+          setStatusFirebase("Auth Ralat", "text-amber-300", authKod.slice(0, 32));
         }
-
-        const uid = auth.currentUser?.uid || "awan";
-        setStatusFirebase("Awan Aktif", "text-emerald-400", `UID: ${uid.slice(0, 8)}...`);
 
         const docRef = doc(db, ...DOC_PATH);
 
@@ -2985,21 +2991,29 @@
           }
         };
 
-        onSnapshot(docRef, (snap) => {
-          if (!snap.exists()) return;
-          const data = snap.data();
-          if (Array.isArray(data.rekod) && data.rekod.length > 0) {
-            keadaan.rekod = data.rekod;
+        onSnapshot(
+          docRef,
+          (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+            if (Array.isArray(data.rekod) && data.rekod.length > 0) {
+              keadaan.rekod = data.rekod;
+            }
+            if (typeof data.pdmAktif === "string") {
+              keadaan.pdmAktif = data.pdmAktif.toUpperCase();
+            }
+            if (Array.isArray(data.senaraiPdm)) {
+              keadaan.senaraiPdm = data.senaraiPdm.map((p) => String(p).toUpperCase());
+            }
+            simpanStoran();
+            kemasKiniSemuaPaparan();
+          },
+          (snapErr) => {
+            const snapKod = String(snapErr?.code || snapErr?.message || "snapshot-gagal");
+            console.warn("Ralat onSnapshot Firestore:", snapErr);
+            setStatusFirebase("Ralat Sync", "text-rose-400", snapKod.slice(0, 32));
           }
-          if (typeof data.pdmAktif === "string") {
-            keadaan.pdmAktif = data.pdmAktif.toUpperCase();
-          }
-          if (Array.isArray(data.senaraiPdm)) {
-            keadaan.senaraiPdm = data.senaraiPdm.map((p) => String(p).toUpperCase());
-          }
-          simpanStoran();
-          kemasKiniSemuaPaparan();
-        });
+        );
       } catch (err) {
         console.error("Ralat inisialisasi Firebase:", err);
         const kodRalat = err?.code || err?.message || "Semak Config";
