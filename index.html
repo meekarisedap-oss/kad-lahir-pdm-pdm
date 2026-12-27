@@ -1294,6 +1294,7 @@
         kadPdm.value = "";
       }
       simpanStoran();
+      if (typeof window.simpanKeFirebase === "function") window.simpanKeFirebase(true);
       lukisSenaraiPdmTersimpan();
       lukisKadUcapan();
       inp.focus();
@@ -1317,6 +1318,7 @@
         kadPdm.value = namaPdm;
       }
       simpanStoran();
+      if (typeof window.simpanKeFirebase === "function") window.simpanKeFirebase(true);
       kemasKiniSemuaPaparan();
       lukisKadUcapan();
       paparNotifikasi(`PDM baharu "${namaPdm}" telah ditambah dan diaktifkan.`, "berjaya");
@@ -1340,6 +1342,7 @@
         kadPdm.value = namaPdm;
       }
       simpanStoran();
+      if (typeof window.simpanKeFirebase === "function") window.simpanKeFirebase(true);
       kemasKiniSemuaPaparan();
       lukisKadUcapan();
       paparNotifikasi(`Tetapan PDM "${namaPdm}" berjaya disimpan.`, "berjaya");
@@ -2962,6 +2965,10 @@
       }
       if (typeof data.pdmAktif === "string") {
         keadaan.pdmAktif = data.pdmAktif.toUpperCase();
+        const inpTetapan = document.getElementById("inputPdmTetapan");
+        if (inpTetapan && keadaan.pdmAktif) {
+          delete inpTetapan.dataset.telahDikosongkan;
+        }
       }
       if (Array.isArray(data.senaraiPdm)) {
         keadaan.senaraiPdm = data.senaraiPdm.map((p) => String(p).toUpperCase());
