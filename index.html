@@ -2943,6 +2943,9 @@
     }
 
     async function mulaFirebase() {
+      let db = null;
+      let docRef = null;
+
       try {
         if (!firebaseConfig || !firebaseConfig.apiKey || String(firebaseConfig.apiKey).startsWith("GANTIKAN_")) {
           setStatusFirebase("Mod Lokal", "text-amber-300", "Mod Lokal Sedia");
@@ -2951,27 +2954,28 @@
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
-        const db = getFirestore(app);
+        db = getFirestore(app);
+        docRef = doc(db, ...DOC_PATH);
 
-        let uid = "awan";
         try {
           if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
             await signInWithCustomToken(auth, __initial_auth_token);
           } else {
             await signInAnonymously(auth);
           }
-          uid = auth.currentUser?.uid || "awan";
+          const uid = auth.currentUser?.uid || "awan";
           setStatusFirebase("Awan Aktif", "text-emerald-400", `UID: ${uid.slice(0, 8)}...`);
         } catch (authErr) {
-          const authKod = String(authErr?.code || authErr?.message || "auth-gagal");
-          console.warn("Ralat Auth Firebase (cuba teruskan Firestore):", authErr);
-          setStatusFirebase("Auth Ralat", "text-amber-300", authKod.slice(0, 32));
+          console.warn("Ralat Auth Firebase:", authErr);
+          const kodAuth = authErr?.code || authErr?.message || "Auth Gagal";
+          setStatusFirebase("Auth Ralat", "text-amber-300", String(kodAuth).slice(0, 32));
         }
-
-        const docRef = doc(db, ...DOC_PATH);
 
         window.simpanKeFirebase = async function (secaraSenyap = true) {
           try {
+            if (!docRef) {
+              throw new Error("Firestore belum sedia");
+            }
             await setDoc(docRef, {
               rekod: keadaan.rekod || [],
               pdmAktif: keadaan.pdmAktif || "",
@@ -2984,9 +2988,11 @@
               paparNotifikasi("Data berjaya disegerakkan ke Firebase Firestore.", "berjaya");
             }
           } catch (err) {
-            setStatusFirebase("Ralat Sync", "text-rose-400", String(err?.code || err?.message || "Firestore").slice(0, 32));
+            console.error("Ralat simpan Firestore:", err);
+            const kodSync = err?.code || err?.message || "Firestore";
+            setStatusFirebase("Ralat Sync", "text-rose-400", String(kodSync).slice(0, 32));
             if (!secaraSenyap && typeof paparNotifikasi === "function") {
-              paparNotifikasi("Gagal menyegerakkan data ke Firebase.", "ralat");
+              paparNotifikasi(`Gagal menyegerakkan data ke Firebase (${kodSync}).`, "ralat");
             }
           }
         };
@@ -3007,11 +3013,12 @@
             }
             simpanStoran();
             kemasKiniSemuaPaparan();
+            setStatusFirebase("Awan Aktif", "text-emerald-400", `Sync: ${new Date().toLocaleTimeString("ms-MY")}`);
           },
           (snapErr) => {
-            const snapKod = String(snapErr?.code || snapErr?.message || "snapshot-gagal");
             console.warn("Ralat onSnapshot Firestore:", snapErr);
-            setStatusFirebase("Ralat Sync", "text-rose-400", snapKod.slice(0, 32));
+            const kodSnap = snapErr?.code || snapErr?.message || "Snapshot";
+            setStatusFirebase("Ralat Sync", "text-rose-400", String(kodSnap).slice(0, 32));
           }
         );
       } catch (err) {
