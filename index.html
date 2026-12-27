@@ -2722,48 +2722,10 @@
 
     function segerakKeAwanManual() {
       simpanStoran();
-      paparNotifikasi("Data lokal semasa berjaya disimpan.", "berjaya");
-    }
-
-    function isiSemulaInputKataLaluanTetapan() {
-      const inpBaru = document.getElementById("inputKataLaluanBaharu");
-      const inpSah = document.getElementById("inputSahkanKataLaluanBaharu");
-      if (inpBaru) inpBaru.value = "";
-      if (inpSah) inpSah.value = "";
-    }
-
-    function simpanKataLaluanBaharu(evt) {
-      if (evt) evt.preventDefault();
-      const perananAktif = sesiPerananMemori || (() => {
-        try {
-          return sessionStorage.getItem(KUNCI_SESI_AKSES) || "";
-        } catch (e) {
-          return "";
-        }
-      })();
-      if (perananAktif !== "ADMIN") {
-        paparNotifikasi("Hanya Admin dibenarkan menukar kata laluan sistem.", "ralat");
-        return;
-      }
-
-      const peranan = document.getElementById("tetapanPilihPerananKataLaluan")?.value || "ADMIN";
-      const baru = (document.getElementById("inputKataLaluanBaharu")?.value || "").trim();
-      const sah = (document.getElementById("inputSahkanKataLaluanBaharu")?.value || "").trim();
-
-      if (baru.length < 4) {
-        paparNotifikasi("Kata laluan baharu sekurang-kurangnya 4 aksara.", "ralat");
-        return;
-      }
-      if (baru !== sah) {
-        paparNotifikasi("Kata laluan baharu dan pengesahan tidak sepadan.", "ralat");
-        return;
-      }
-
-      if (AKAUN_SISTEM[peranan]) {
-        AKAUN_SISTEM[peranan].pass = baru;
-        simpanStoran();
-        isiSemulaInputKataLaluanTetapan();
-        paparNotifikasi(`Kata laluan untuk ${peranan} berjaya dikemas kini.`, "berjaya");
+      if (typeof window.simpanKeFirebase === "function") {
+        window.simpanKeFirebase(false);
+      } else {
+        paparNotifikasi("Data lokal semasa berjaya disimpan. Firebase belum disambung.", "info");
       }
     }
 
@@ -2901,6 +2863,14 @@
       kemasPaparanMedanKataLaluan();
     }
 
+    // Pastikan input kata laluan baharu di tab Tetapan dikosongkan dengan selamat
+    function isiSemulaInputKataLaluanTetapan() {
+      const inpBaharu = document.getElementById("inputKataLaluanBaharu");
+      const inpSahkan = document.getElementById("inputSahkanKataLaluanBaharu");
+      if (inpBaharu) inpBaharu.value = "";
+      if (inpSahkan) inpSahkan.value = "";
+    }
+
     window.addEventListener("DOMContentLoaded", async () => {
       muatStoran();
       selaraskanLabelPdm();
@@ -2914,6 +2884,140 @@
         await muatCsvDariGitHub(keadaan.urlCsvGitHub, true);
       }
     });
+  </script>
+
+  <!-- INTEGRASI FIREBASE (AUTH & FIRESTORE) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Tetapan konfigurasi Firebase:
+    // Gantikan nilai di bawah dengan firebaseConfig dari Firebase Console anda
+    // jika dijalankan di GitHub Pages / luar persekitaran ini.
+    const appId = typeof __app_id !== "undefined" ? __app_id : "portal-pengundi-pdm";
+    const firebaseConfig = typeof __firebase_config !== "undefined"
+      ? JSON.parse(__firebase_config)
+      : {
+          apiKey: "GANTIKAN_API_KEY",
+          authDomain: "GANTIKAN_PROJECT_ID.firebaseapp.com",
+          projectId: "GANTIKAN_PROJECT_ID",
+          storageBucket: "GANTIKAN_PROJECT_ID.firebasestorage.app",
+          messagingSenderId: "GANTIKAN_SENDER_ID",
+          appId: "GANTIKAN_APP_ID"
+        };
+
+    const statusEl = document.getElementById("teksStatusAwan");
+    const uidEl = document.getElementById("infoUidAwan");
+
+    let db = null;
+    let auth = null;
+    let penggunaAktif = null;
+
+    function setStatusFirebase(teks, warnaKelas, uidTeks) {
+      if (statusEl) {
+        statusEl.textContent = teks;
+        statusEl.className = `font-bold ${warnaKelas}`;
+      }
+      if (uidEl && uidTeks !== undefined) {
+        uidEl.textContent = uidTeks;
+      }
+    }
+
+    async function mulaFirebase() {
+      if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("GANTIKAN_")) {
+        setStatusFirebase("Perlu Config", "text-amber-400", "Isi firebaseConfig");
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        // Wajib log masuk dahulu sebelum akses Firestore
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        penggunaAktif = auth.currentUser;
+        if (!penggunaAktif) {
+          setStatusFirebase("Ralat Auth", "text-rose-400", "Tiada sesi");
+          return;
+        }
+
+        setStatusFirebase("Awan Aktif", "text-emerald-400", penggunaAktif.uid);
+
+        // Laluan awam mengikut struktur rasmi
+        const docRef = doc(db, "artifacts", appId, "public", "data", "portal_pengundi", "utama");
+
+        // Dengar perubahan secara masa nyata (real-time) dengan error callback
+        onSnapshot(
+          docRef,
+          (snap) => {
+            if (!snap.exists()) return;
+            const data = snap.data();
+            if (Array.isArray(data.rekod)) keadaan.rekod = data.rekod;
+            if (typeof data.pdmAktif === "string") keadaan.pdmAktif = data.pdmAktif;
+            if (Array.isArray(data.senaraiPdm)) keadaan.senaraiPdm = data.senaraiPdm;
+            if (data.urlCsvGitHub) keadaan.urlCsvGitHub = data.urlCsvGitHub;
+            if (data.kataLaluanAkses) {
+              if (data.kataLaluanAkses.ADMIN) AKAUN_SISTEM.ADMIN.pass = String(data.kataLaluanAkses.ADMIN);
+              if (data.kataLaluanAkses.PETUGAS) AKAUN_SISTEM.PETUGAS.pass = String(data.kataLaluanAkses.PETUGAS);
+            }
+            simpanStoran();
+            kemasKiniSemuaPaparan();
+          },
+          (err) => {
+            console.error("Ralat Firestore onSnapshot:", err);
+            setStatusFirebase("Ralat Sync", "text-rose-400", "Semak Rules");
+          }
+        );
+
+        // Dedahkan fungsi simpan ke awan untuk butang "Segerak Awan"
+        window.simpanKeFirebase = async function (secaraSenyap = true) {
+          if (!db || !penggunaAktif) {
+            if (!secaraSenyap) paparNotifikasi("Firebase belum bersedia.", "ralat");
+            return false;
+          }
+          try {
+            setStatusFirebase("Menyimpan...", "text-sky-400");
+            const payload = {
+              rekod: keadaan.rekod,
+              pdmAktif: keadaan.pdmAktif || "",
+              senaraiPdm: keadaan.senaraiPdm || [],
+              urlCsvGitHub: keadaan.urlCsvGitHub || URL_CSV_GITHUB_LALAI,
+              kataLaluanAkses: {
+                ADMIN: AKAUN_SISTEM.ADMIN.pass,
+                PETUGAS: AKAUN_SISTEM.PETUGAS.pass
+              },
+              dikemasKiniPada: new Date().toISOString(),
+              olehUid: penggunaAktif.uid
+            };
+            await setDoc(docRef, payload, { merge: true });
+            setStatusFirebase("Awan Aktif", "text-emerald-400", penggunaAktif.uid);
+            if (!secaraSenyap) {
+              paparNotifikasi("Data berjaya disegerakkan ke Firebase!", "berjaya");
+            }
+            return true;
+          } catch (err) {
+            console.error("Ralat simpan ke Firestore:", err);
+            setStatusFirebase("Gagal Sync", "text-rose-400");
+            if (!secaraSenyap) {
+              paparNotifikasi("Gagal menyimpan ke Firebase. Semak Firestore Rules.", "ralat");
+            }
+            return false;
+          }
+        };
+      } catch (err) {
+        console.error("Ralat inisialisasi Firebase:", err);
+        setStatusFirebase("Ralat Init", "text-rose-400", "Semak Config");
+      }
+    }
+
+    mulaFirebase();
   </script>
 </body>
 </html>
