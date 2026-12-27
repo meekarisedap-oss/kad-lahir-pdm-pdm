@@ -955,16 +955,16 @@
             if (data.kataLaluanAkses.PETUGAS) AKAUN_SISTEM.PETUGAS.pass = String(data.kataLaluanAkses.PETUGAS);
           }
           if (Array.isArray(data.rekod)) keadaan.rekod = data.rekod;
-          if (typeof data.pdmAktif === "string") keadaan.pdmAktif = data.pdmAktif.toUpperCase();
-          if (Array.isArray(data.senaraiPdm)) {
-            keadaan.senaraiPdm = Array.from(new Set(data.senaraiPdm.map((p) => String(p).toUpperCase()).filter(Boolean)));
-          }
+          keadaan.pdmAktif = "";
+          keadaan.senaraiPdm = [];
           if (data.urlCsvGitHub) keadaan.urlCsvGitHub = String(data.urlCsvGitHub).trim();
           return;
         }
       } catch (e) {
         console.warn("Ralat baca storan:", e);
       }
+      keadaan.pdmAktif = "";
+      keadaan.senaraiPdm = [];
       keadaan.rekod = janaRekodContoh();
     }
 
@@ -1173,9 +1173,6 @@
     function selaraskanLabelPdm() {
       const pdm = (keadaan.pdmAktif || "").toUpperCase();
       keadaan.pdmAktif = pdm;
-      if (pdm && !keadaan.senaraiPdm.includes(pdm)) {
-        keadaan.senaraiPdm.unshift(pdm);
-      }
 
       const inpUrlCsv = document.getElementById("inputUrlCsvGitHub");
       if (inpUrlCsv && document.activeElement !== inpUrlCsv) {
