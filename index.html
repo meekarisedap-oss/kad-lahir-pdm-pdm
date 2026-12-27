@@ -528,10 +528,16 @@
                 <span id="infoStatusKataLaluan" class="text-xs text-slate-500 font-medium">
                   Kata laluan aktif akan diguna pakai serta-merta untuk log masuk seterusnya.
                 </span>
-                <button type="submit"
-                  class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow transition">
-                  Simpan Kata Laluan Baharu
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" onclick="kosongkanSemuaData()"
+                    class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow transition">
+                    Kosongkan Data
+                  </button>
+                  <button type="submit"
+                    class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow transition">
+                    Simpan Kata Laluan Baharu
+                  </button>
+                </div>
               </div>
             </form>
           </div>
