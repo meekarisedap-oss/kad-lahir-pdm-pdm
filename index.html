@@ -2907,124 +2907,103 @@
     // Gantikan nilai di bawah dengan firebaseConfig dari Firebase Console anda
     // jika dijalankan di GitHub Pages / luar persekitaran ini.
     const appId = typeof __app_id !== "undefined" ? __app_id : "portal-pengundi-pdm";
-    const firebaseConfig = typeof __firebase_config !== "undefined"
-      ? JSON.parse(__firebase_config)
-      : {
-          apiKey: "AIzaSyBkiWUrIucppqJCqnHCspmyXJE9QZe-DOw",
-          authDomain: "kad-lahir-pdm-pdm.firebaseapp.com",
-          projectId: "kad-lahir-pdm-pdm",
-          storageBucket: "kad-lahir-pdm-pdm.firebasestorage.app",
-          messagingSenderId: "565765495734",
-          appId: "1:565765495734:web:0400bc140cac2f49a8bf17"
-        };
+    let firebaseConfig = {
+      apiKey: "AIzaSyBkiWUrIucppqJCqnHCspmyXJE9QZe-DOw",
+      authDomain: "kad-lahir-pdm-pdm.firebaseapp.com",
+      projectId: "kad-lahir-pdm-pdm",
+      storageBucket: "kad-lahir-pdm-pdm.firebasestorage.app",
+      messagingSenderId: "565765495734",
+      appId: "1:565765495734:web:0400bc140cac2f49a8bf17"
+    };
+    if (typeof __firebase_config !== "undefined" && __firebase_config) {
+      try {
+        const parsedConfig = typeof __firebase_config === "string"
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+        if (parsedConfig && parsedConfig.apiKey) {
+          firebaseConfig = parsedConfig;
+        }
+      } catch (e) {
+        console.warn("Guna firebaseConfig lalai:", e);
+      }
+    }
 
     const statusEl = document.getElementById("teksStatusAwan");
     const uidEl = document.getElementById("infoUidAwan");
+    const DOC_PATH = ["artifacts", appId, "public", "data", "portal_pengundi", "keadaan_utama"];
 
-    let db = null;
-    let auth = null;
-    let penggunaAktif = null;
-
-    function setStatusFirebase(teks, warnaKelas, uidTeks) {
+    function setStatusFirebase(teks, kelasWarna = "text-emerald-400", uidTeks = "") {
       if (statusEl) {
         statusEl.textContent = teks;
-        statusEl.className = `font-bold ${warnaKelas}`;
+        statusEl.className = `font-bold ${kelasWarna}`;
       }
-      if (uidEl && uidTeks !== undefined) {
+      if (uidEl && uidTeks) {
         uidEl.textContent = uidTeks;
       }
     }
 
     async function mulaFirebase() {
-      if (!firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith("GANTIKAN_")) {
-        setStatusFirebase("Perlu Config", "text-amber-400", "Isi firebaseConfig");
-        return;
-      }
-
       try {
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
+        if (!firebaseConfig || !firebaseConfig.apiKey || String(firebaseConfig.apiKey).startsWith("GANTIKAN_")) {
+          setStatusFirebase("Mod Lokal", "text-amber-300", "Mod Lokal Sedia");
+          return;
+        }
 
-        // Wajib log masuk dahulu sebelum akses Firestore
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
         if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
           await signInWithCustomToken(auth, __initial_auth_token);
         } else {
           await signInAnonymously(auth);
         }
 
-        penggunaAktif = auth.currentUser;
-        if (!penggunaAktif) {
-          setStatusFirebase("Ralat Auth", "text-rose-400", "Tiada sesi");
-          return;
-        }
+        const uid = auth.currentUser?.uid || "awan";
+        setStatusFirebase("Awan Aktif", "text-emerald-400", `UID: ${uid.slice(0, 8)}...`);
 
-        setStatusFirebase("Awan Aktif", "text-emerald-400", penggunaAktif.uid);
+        const docRef = doc(db, ...DOC_PATH);
 
-        // Laluan awam mengikut struktur rasmi
-        const docRef = doc(db, "artifacts", appId, "public", "data", "portal_pengundi", "utama");
-
-        // Dengar perubahan secara masa nyata (real-time) dengan error callback
-        onSnapshot(
-          docRef,
-          (snap) => {
-            if (!snap.exists()) return;
-            const data = snap.data();
-            if (Array.isArray(data.rekod)) keadaan.rekod = data.rekod;
-            if (typeof data.pdmAktif === "string") keadaan.pdmAktif = data.pdmAktif;
-            if (Array.isArray(data.senaraiPdm)) keadaan.senaraiPdm = data.senaraiPdm;
-            if (data.urlCsvGitHub) keadaan.urlCsvGitHub = data.urlCsvGitHub;
-            if (data.kataLaluanAkses) {
-              if (data.kataLaluanAkses.ADMIN) AKAUN_SISTEM.ADMIN.pass = String(data.kataLaluanAkses.ADMIN);
-              if (data.kataLaluanAkses.PETUGAS) AKAUN_SISTEM.PETUGAS.pass = String(data.kataLaluanAkses.PETUGAS);
-            }
-            simpanStoran();
-            kemasKiniSemuaPaparan();
-          },
-          (err) => {
-            console.error("Ralat Firestore onSnapshot:", err);
-            setStatusFirebase("Ralat Sync", "text-rose-400", "Semak Rules");
-          }
-        );
-
-        // Dedahkan fungsi simpan ke awan untuk butang "Segerak Awan"
         window.simpanKeFirebase = async function (secaraSenyap = true) {
-          if (!db || !penggunaAktif) {
-            if (!secaraSenyap) paparNotifikasi("Firebase belum bersedia.", "ralat");
-            return false;
-          }
           try {
-            setStatusFirebase("Menyimpan...", "text-sky-400");
-            const payload = {
-              rekod: keadaan.rekod,
+            await setDoc(docRef, {
+              rekod: keadaan.rekod || [],
               pdmAktif: keadaan.pdmAktif || "",
               senaraiPdm: keadaan.senaraiPdm || [],
               urlCsvGitHub: keadaan.urlCsvGitHub || URL_CSV_GITHUB_LALAI,
-              kataLaluanAkses: {
-                ADMIN: AKAUN_SISTEM.ADMIN.pass,
-                PETUGAS: AKAUN_SISTEM.PETUGAS.pass
-              },
-              dikemasKiniPada: new Date().toISOString(),
-              olehUid: penggunaAktif.uid
-            };
-            await setDoc(docRef, payload, { merge: true });
-            setStatusFirebase("Awan Aktif", "text-emerald-400", penggunaAktif.uid);
-            if (!secaraSenyap) {
-              paparNotifikasi("Data berjaya disegerakkan ke Firebase!", "berjaya");
+              dikemaskiniPada: new Date().toISOString()
+            }, { merge: true });
+            setStatusFirebase("Awan Aktif", "text-emerald-400", `Sync: ${new Date().toLocaleTimeString("ms-MY")}`);
+            if (!secaraSenyap && typeof paparNotifikasi === "function") {
+              paparNotifikasi("Data berjaya disegerakkan ke Firebase Firestore.", "berjaya");
             }
-            return true;
           } catch (err) {
-            console.error("Ralat simpan ke Firestore:", err);
-            setStatusFirebase("Gagal Sync", "text-rose-400");
-            if (!secaraSenyap) {
-              paparNotifikasi("Gagal menyimpan ke Firebase. Semak Firestore Rules.", "ralat");
+            setStatusFirebase("Ralat Sync", "text-rose-400", String(err?.code || err?.message || "Firestore").slice(0, 32));
+            if (!secaraSenyap && typeof paparNotifikasi === "function") {
+              paparNotifikasi("Gagal menyegerakkan data ke Firebase.", "ralat");
             }
-            return false;
           }
         };
+
+        onSnapshot(docRef, (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+          if (Array.isArray(data.rekod) && data.rekod.length > 0) {
+            keadaan.rekod = data.rekod;
+          }
+          if (typeof data.pdmAktif === "string") {
+            keadaan.pdmAktif = data.pdmAktif.toUpperCase();
+          }
+          if (Array.isArray(data.senaraiPdm)) {
+            keadaan.senaraiPdm = data.senaraiPdm.map((p) => String(p).toUpperCase());
+          }
+          simpanStoran();
+          kemasKiniSemuaPaparan();
+        });
       } catch (err) {
         console.error("Ralat inisialisasi Firebase:", err);
-        setStatusFirebase("Ralat Init", "text-rose-400", "Semak Config");
+        const kodRalat = err?.code || err?.message || "Semak Config";
+        setStatusFirebase("Ralat Init", "text-rose-400", String(kodRalat).slice(0, 32));
       }
     }
 
