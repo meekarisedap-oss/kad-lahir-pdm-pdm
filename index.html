@@ -953,9 +953,20 @@
             if (data.kataLaluanAkses.PETUGAS) AKAUN_SISTEM.PETUGAS.pass = String(data.kataLaluanAkses.PETUGAS);
           }
           if (Array.isArray(data.rekod)) keadaan.rekod = data.rekod;
-          if (data.pdmAktif) keadaan.pdmAktif = String(data.pdmAktif).toUpperCase();
+          // Kosongkan PDM lama jika masih tersimpan dalam localStorage pelayar
+          const pdmLama = ["TAMAN KENCHANA", "TAMAN KENCANA", "PANDAN INDAH", "TAMAN BAKTI"];
+          if (data.pdmAktif) {
+            const pAktif = String(data.pdmAktif).trim().toUpperCase();
+            keadaan.pdmAktif = pdmLama.includes(pAktif) ? "" : pAktif;
+          }
           if (Array.isArray(data.senaraiPdm)) {
-            keadaan.senaraiPdm = Array.from(new Set(data.senaraiPdm.map((p) => String(p).toUpperCase()).filter(Boolean)));
+            keadaan.senaraiPdm = Array.from(
+              new Set(
+                data.senaraiPdm
+                  .map((p) => String(p).trim().toUpperCase())
+                  .filter((p) => p && !pdmLama.includes(p))
+              )
+            );
           }
           if (data.urlCsvGitHub) keadaan.urlCsvGitHub = String(data.urlCsvGitHub).trim();
           return;
